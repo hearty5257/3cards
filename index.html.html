@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>❤️心粉專屬❤️（三張止癢版）</title>
+<style>
+  :root{
+    --panel:#fff0f6;--line:#e7b3ca;--text:#222;--pink:#ff5c99;
+    --gold:#d4af37;--goldGlow:rgba(212,175,55,.6);
+    --green:#17a24a;--red:#d31313;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:ui-sans-serif,system-ui,"Noto Sans TC",Arial;background:linear-gradient(180deg,#ffd1e6,#fff);color:var(--text);}
+  header{text-align:center;padding:14px 10px;color:#b31969;font-weight:900;font-size:clamp(22px,5vw,30px)}
+
+  .wrap{max-width:1100px;margin:0 auto;padding:10px}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+  .row{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+  .pill{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;text-align:center}
+  .pill b{color:#b31969}
+
+  /* 上排倒數（移到原錢包位置） */
+  .top-timer{font-weight:900;color:#ff2a6d;animation:twinkle .6s infinite alternate}
+  @keyframes twinkle{0%{opacity:.65}100%{opacity:1}}
+
+  .cards-wrap{position:relative}
+  .cards{position:relative;display:flex;justify-content:center;gap:14px;margin:12px 0}
+  .card{width:120px;height:170px;perspective:1000px}
+  @media (max-width:480px){ .card{width:95px;height:140px}}
+  .inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .6s ease}
+  .flipped .inner{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;border-radius:12px;backface-visibility:hidden;overflow:hidden;border:1px solid var(--line);width:100%;height:100%}
+  .back{transform:rotateY(0);background:#ffe1ec url('HEART.jpg') center/cover no-repeat;}
+  .front{transform:rotateY(180deg);position:relative;background:#fff}
+  .corner{position:absolute;font-weight:900;line-height:1.05}
+  .tr{top:6px;left:8px;text-align:right}
+  .bl{bottom:6px;right:8px;transform:rotate(180deg)}
+  .corner .rank{display:block;font-size:35px}
+  .corner .suit{display:none}
+  .red{color:var(--red)} .black{color:#111}
+  .center-img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:56px;line-height:1;pointer-events:none;}
+
+  /* 倒數 10 秒：心跳字置中第2張牌 */
+  #finalTimer{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    font-weight:900;font-size:clamp(28px,7vw,54px);color:#ff2a6d;
+    text-shadow:0 2px 8px rgba(0,0,0,.25);
+    pointer-events:none;z-index:4;display:none;
+    animation:heartbeat .8s ease-in-out infinite;
+  }
+  @keyframes heartbeat{
+    0%{transform:translate(-50%,-50%) scale(1)}
+    25%{transform:translate(-50%,-50%) scale(1.15)}
+    50%{transform:translate(-50%,-50%) scale(1)}
+    75%{transform:translate(-50%,-50%) scale(1.15)}
+    100%{transform:translate(-50%,-50%) scale(1)}
+  }
+
+  /* 下注：兩排（上3、下2），每個牌型僅一顆下注鍵 */
+  .bets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+  .bets-row2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+  .bet{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+  .bet .title{font-weight:800}
+  .bet .multi{font-size:12px;opacity:.7}
+  .bet .buttons{display:flex;gap:6px;justify-content:center;margin-top:6px}
+  .bet .betBtn{background:var(--pink);border:none;color:#fff;padding:12px 14px;border-radius:8px;cursor:pointer;min-width:80px;font-weight:800}
+  .bet .betBtn:active{transform:scale(.98)}
+  .amt{margin-top:4px;color:#b31969;font-weight:800}
+  .bets.disabled, .bets-row2.disabled{opacity:.5;pointer-events:none}
+
+  .note{text-align:center;margin-top:8px;font-weight:800;color:#b31969;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+  .note .clear-all{background:#ddd;border:1px solid #ccc;border-radius:8px;padding:6px 10px;cursor:pointer}
+
+  .wallet{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .wallet .balance{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:900}
+  .denoms{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .denoms-label{font-weight:900;color:#7a49b6}  /* ← 面額標籤分離 */
+  .denoms .chip{background:#fff;border:1px solid var(--line);padding:8px 10px;border-radius:999px;cursor:pointer;font-weight:800}
+  .denoms .chip:active{transform:scale(.98)}
+  .denoms .active{background:#ffe0ef;border-color:#ff9ec3;color:#b31969}
+
+  .result{text-align:center;margin-top:6px;font-weight:900;color:#b31969;min-height:26px}
+
+  .history-wrap{max-width:1000px;margin:16px auto}
+  .hist-panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}
+  table{width:100%;border-collapse:collapse}
+  th, td{padding:8px;border-bottom:1px solid #eee;text-align:center;vertical-align:middle}
+  th{background:var(--panel);border-bottom:1px solid var(--line);color:#7a49b6}
+  .dot{display:inline-block;width:12px;height:12px;transform:rotate(45deg);border-radius:2px}
+  .dot.gold{background:var(--gold);box-shadow:0 0 6px var(--goldGlow)}
+  .dot.purple{background:#9b6cff}
+  .handtxt{display:inline-flex;gap:8px;justify-content:center;align-items:center;font-weight:800}
+  .cardtxt.red{color:var(--red)}
+  .cardtxt.black{color:#111}
+  .pnl.plus{color:var(--green);font-weight:900}
+  .pnl.minus{color:var(--red);font-weight:900}
+  .more-wrap{text-align:center;margin-top:8px}
+  .more-btn{background:#fff;border:1px solid var(--line);padding:8px 12px;border-radius:8px;cursor:pointer}
+
+  /* 獎勵局光圈 */
+  .cards.bonus .face{
+    border-color: var(--gold);
+    box-shadow:
+      0 0 0 3px rgba(212,175,55,.55) inset,
+      0 0 22px rgba(212,175,55,.85),
+      0 0 48px rgba(212,175,55,.55);
+  
+  }
+  @keyframes goldBlink{
+    0% {
+      box-shadow:
+        0 0 0 2px rgba(212,175,55,.45) inset,
+        0 0 14px rgba(212,175,55,.65),
+        0 0 28px rgba(212,175,55,.45);
+      filter: drop-shadow(0 0 6px rgba(212,175,55,.6));
+    }
+    100% {
+      box-shadow:
+        0 0 0 3px rgba(212,175,55,.65) inset,
+        0 0 22px rgba(212,175,55,.9),
+        0 0 48px rgba(212,175,55,.65);
+      filter: drop-shadow(0 0 10px rgba(212,175,55,.85));
+    }
+  }
+  .cards.bonus .face::after{
+    content:"";
+    position:absolute; inset:-2px; pointer-events:none; border-radius:12px;
+    background:
+      conic-gradient(from 0deg, rgba(255,240,200,.0), rgba(255,240,200,.35), rgba(255,240,200,.0)),
+      radial-gradient(120px 60px at 50% -20%, rgba(255,230,150,.35), rgba(255,230,150,0));
+    mix-blend-mode:screen;
+    opacity:.85;
+    animation: spinShine 1.6s linear infinite;
+  }
+  @keyframes spinShine{ to { transform: rotate(360deg); } }
+
+  /* 背景特效（全螢幕彩帶＋煙火，不遮牌） */
+  #fxCanvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+  .content{position:relative;z-index:1}
+
+  /* 破產灰屏 */
+  #bankrupt{
+    position:fixed;inset:0;background:rgba(0,0,0,.55);
+    display:none;align-items:center;justify-content:center;flex-direction:column;z-index:1000;
+    backdrop-filter:grayscale(0.7) blur(1px);
+  }
+  #bankrupt.show{display:flex}
+  .bk-words{position:relative;height:160px;width:100%;max-width:420px}
+  .bk-word{
+    position:absolute;left:50%;transform:translateX(-50%);
+    font-size:64px;font-weight:1000;color:#fff;text-shadow:0 6px 16px rgba(0,0,0,.6);
+    animation:drop 1s ease-out forwards;
+  }
+  .bk-word.second{animation-delay:.25s}
+  @keyframes drop{
+    0%{top:-120px;opacity:0}
+    80%{top:60px;opacity:1}
+    100%{top:40px}
+  }
+  .bk-btn{
+    margin-top:18px;background:#ffd166;color:#7a2c00;border:none;border-radius:10px;
+    padding:10px 16px;font-weight:900;cursor:pointer
+  }
+</style>
+</head>
+<body>
+<canvas id="fxCanvas"></canvas>
+
+<header>❤️心粉專屬❤️（三張止癢版）</header>
+
+<main class="wrap content">
+  <section class="panel">
+    <div class="row">
+      <div class="pill">每局最多下注 <b>2</b> 種（獎勵局可 <b>3</b> 種）</div>
+      <!-- 倒數移到此處（取代錢包位置） -->
+      <div class="pill top-timer">倒數：<span id="topTimer">30</span> 秒</div>
+    </div>
+
+    <div class="cards-wrap">
+      <div class="cards" id="cards">
+        <div class="card"><div class="inner">
+          <div class="face back"></div>
+          <div class="face front">
+            <div class="corner tr"><span class="rank"></span><span class="suit"></span></div>
+            <div class="center-img"></div>
+            <div class="corner bl"><span class="rank"></span><span class="suit"></span></div>
+          </div>
+        </div></div>
+        <div class="card"><div class="inner">
+          <div class="face back"></div>
+          <div class="face front">
+            <div class="corner tr"><span class="rank"></span><span class="suit"></span></div>
+            <div class="center-img"></div>
+            <div class="corner bl"><span class="rank"></span><span class="suit"></span></div>
+          </div>
+        </div></div>
+        <div class="card"><div class="inner">
+          <div class="face back"></div>
+          <div class="face front">
+            <div class="corner tr"><span class="rank"></span><span class="suit"></span></div>
+            <div class="center-img"></div>
+            <div class="corner bl"><span class="rank"></span><span class="suit"></span></div>
+          </div>
+        </div></div>
+      </div>
+
+      <!-- 倒數 10 秒：心跳字 -->
+      <div id="finalTimer"></div>
+    </div>
+
+    <!-- 下注：上排三格 -->
+    <div class="bets" id="betsRow1">
+      <div class="bet" data-type="同花順">
+        <div class="title">同花順</div><div class="multi"></div>
+        <div class="buttons"><button class="betBtn">10倍</button></div>
+        <div class="amt" id="amt-同花順">0</div>
+      </div>
+      <div class="bet" data-type="豹子">
+        <div class="title">豹子</div><div class="multi"></div>
+        <div class="buttons"><button class="betBtn">20倍</button></div>
+        <div class="amt" id="amt-豹子">0</div>
+      </div>
+      <div class="bet" data-type="順子">
+        <div class="title">順子</div><div class="multi"></div>
+        <div class="buttons"><button class="betBtn">5倍</button></div>
+        <div class="amt" id="amt-順子">0</div>
+      </div>
+    </div>
+    <!-- 下排兩格 -->
+    <div class="bets-row2" id="betsRow2">
+      <div class="bet" data-type="一對">
+        <div class="title">一對</div><div class="multi"></div>
+        <div class="buttons"><button class="betBtn">3倍</button></div>
+        <div class="amt" id="amt-一對">0</div>
+      </div>
+      <div class="bet" data-type="單牌">
+        <div class="title">單牌</div><div class="multi"></div>
+        <div class="buttons"><button class="betBtn">3倍</button></div>
+        <div class="amt" id="amt-單牌">0</div>
+      </div>
+    </div>
+
+    <!-- 本局下注＋清空（僅此一顆） -->
+    <div class="note">
+      <span><b>本局下注：</b><span id="betsText">尚未下注</span></span>
+      <button class="clear-all" id="clearBtn">全部清空</button>
+    </div>
+
+    <!-- 錢包與面額（面額標籤獨立 + 按鈕群） -->
+    <div class="wallet">
+      <div class="balance">錢包餘額：<span id="wallet2" style="font-weight:900;color:#0d7a37">10000</span></div>
+      <div class="denoms">
+        <span class="denoms-label">下注面額：</span>
+        <button class="chip active" data-denom="100">100</button>
+        <button class="chip" data-denom="500">500</button>
+        <button class="chip" data-denom="1000">1000</button>
+      </div>
+    </div>
+
+    <div class="result" id="result">等待下注中…</div>
+  </section>
+
+  <!-- 歷史：近20局 + 展開更多 -->
+  <section class="history-wrap">
+    <div class="hist-panel">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:70px;">回合</th>
+            <th>同花順</th><th>豹子</th><th>順子</th><th>一對</th><th>單牌</th>
+            <th style="width:260px;">結果牌面</th>
+            <th style="width:120px;">輸贏</th>
+          </tr>
+        </thead>
+        <tbody id="histBody"></tbody>
+      </table>
+      <div class="more-wrap"><button id="moreBtn" class="more-btn" style="display:none">展開更早紀錄</button></div>
+    </div>
+  </section>
+</main>
+
+<!-- 破產灰屏 -->
+<div id="bankrupt">
+  <div class="bk-words">
+    <div class="bk-word">破產</div>
+    <div class="bk-word second">破產</div>
+  </div>
+  <button class="bk-btn" id="bkRestart">再來一局（重置 10000）</button>
+</div>
+
+<script>
+/* ===== 配置與機率 ===== */
+const WEIGHTS = [['豹子',4.98],['同花順',10.82],['順子',20.85],['一對',29.37],['單牌',33.98]];
+const MULTI = {'單牌':3,'一對':3,'順子':5,'同花順':10,'豹子':20};
+const COUNTDOWN_SEC = 30;
+const REVEAL_STAY_MS = 3000;
+
+/* 撲克牌與判定（A23=順；QKA不算順/同花順） */
+const suits=['♠','♥','♦','♣'];
+const ranks=['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const rankOrder={'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13,'A':14};
+const rand=a=>a[Math.floor(Math.random()*a.length)];
+const make=(s,r)=>({suit:s,rank:r});
+const isQKA = rArr => rArr.includes('Q') && rArr.includes('K') && rArr.includes('A');
+const suitClass=(s)=> (s==='♥'||s==='♦')?'red':'black';
+
+/* 權重抽類型 */
+function pickTypeByWeight(){
+  const total=WEIGHTS.reduce((a,[,w])=>a+w,0);
+  let r=Math.random()*total;
+  for(const [t,w] of WEIGHTS){ if((r-=w)<=0) return t; }
+  return '單牌';
+}
+
+/* 依類型產牌 */
+function generateHandByType(type){
+  let hand=[];
+  if(type==='豹子'){
+    const r=rand(ranks);
+    const ss=[...suits].sort(()=>Math.random()-0.5).slice(0,3);
+    hand=[make(ss[0],r),make(ss[1],r),make(ss[2],r)];
+  }else if(type==='順子' || type==='同花順'){
+    let seqs=[];
+    for(let i=0;i<=10;i++) seqs.push([ranks[i],ranks[i+1],ranks[i+2]]);
+    seqs = seqs.filter(s => !(s[0]==='Q' && s[1]==='K' && s[2]==='A'));
+    seqs.push(['A','2','3']);
+    const r3 = rand(seqs);
+    let ss = [rand(suits),rand(suits),rand(suits)];
+    if(type==='同花順'){ const s = rand(suits); ss=[s,s,s]; }
+    hand=[make(ss[0],r3[0]),make(ss[1],r3[1]),make(ss[2],r3[2])];
+  }else if(type==='一對'){
+    const rp=rand(ranks), rk=rand(ranks.filter(x=>x!==rp));
+    const sp=[...suits].sort(()=>Math.random()-0.5).slice(0,2);
+    const sk=rand(suits);
+    hand=[make(sp[0],rp),make(sp[1],rp),make(sk,rk)];
+  }else{ // 單牌（避免順與同花）
+    let rs=[];
+    while(rs.length<3){ const r=rand(ranks); if(!rs.includes(r)) rs.push(r); }
+    const nums=[...rs].map(x=>rankOrder[x]).sort((a,b)=>a-b);
+    const consec=(nums[0]+1===nums[1] && nums[1]+1===nums[2]);
+    const aLow = rs.includes('A') && rs.includes('2') && rs.includes('3');
+    if(consec||aLow) return generateHandByType('單牌');
+    let ss=[rand(suits),rand(suits),rand(suits)];
+    if(ss[0]===ss[1] && ss[1]===ss[2]) ss[2]=rand(suits.filter(x=>x!==ss[0]));
+    hand=[make(ss[0],rs[0]),make(ss[1],rs[1]),make(ss[2],rs[2])];
+  }
+  return hand;
+}
+
+/* 評分 */
+function evaluate(hand){
+  const r=hand.map(c=>c.rank), s=hand.map(c=>c.suit);
+  const flush = s.every(x=>x===s[0]);
+  const nums = r.map(x=>rankOrder[x]).sort((a,b)=>a-b);
+  const consec = (nums[0]+1===nums[1] && nums[1]+1===nums[2]);
+  const aLow  = r.includes('A') && r.includes('2') && r.includes('3');
+  const straight = (consec || aLow) && !isQKA(r);
+  const cnt={}; r.forEach(x=>cnt[x]=(cnt[x]||0)+1);
+  const max = Math.max(...Object.values(cnt));
+  if(max===3) return '豹子';
+  if(flush && straight) return '同花順';
+  if(straight) return '順子';
+  if(max===2) return '一對';
+  return '單牌';
+}
+
+/* ===== DOM ===== */
+const cardsBox=document.getElementById('cards');
+const cardEls=[...document.querySelectorAll('.card')];
+const topTimerEl=document.getElementById('topTimer');
+const finalTimerEl=document.getElementById('finalTimer');
+
+const betsRow1=document.getElementById('betsRow1');
+const betsRow2=document.getElementById('betsRow2');
+const allBetPanels=[betsRow1,betsRow2];
+const resultEl=document.getElementById('result');
+const histBody=document.getElementById('histBody');
+const clearBtn=document.getElementById('clearBtn');
+const moreBtn=document.getElementById('moreBtn');
+const wallet2=document.getElementById('wallet2');
+
+const bankrupt=document.getElementById('bankrupt');
+const bkRestart=document.getElementById('bkRestart');
+
+/* ===== 狀態 ===== */
+let wallet=10000;
+let currentDenom=100;
+
+let betAmt={'單牌':0,'一對':0,'順子':0,'同花順':0,'豹子':0};
+let rounds=0;
+let timeLeft=COUNTDOWN_SEC, ticker=null;
+let allHistory=[];   // {round,type,won,hand,pnl}
+let bettingLocked=false;
+
+let roundsSinceBonus=0;
+let upcomingBonus=false;
+let bonusMode=false;
+
+/* ===== 工具 ===== */
+function setWallet(n){ wallet=n; wallet2.textContent = wallet; }
+function betTypes(){return Object.entries(betAmt).filter(([k,v])=>v>0).map(([k])=>k);}
+function updateBetsText(){
+  const picks=Object.entries(betAmt).filter(([k,v])=>v>0);
+  document.getElementById('betsText').textContent=
+    picks.length ? picks.map(([k,v])=>k+'：'+v).join('　') : '尚未下注';
+}
+function suitColorCls(s){return (s==='♥'||s==='♦')?'red':'black';}
+
+/* 牌面 */
+function setFront(el,c){
+  const tr = el.querySelector('.tr');
+  const bl = el.querySelector('.bl');
+  const center = el.querySelector('.center-img');
+  const isRed = (c.suit === '♥' || c.suit === '♦');
+  const cls = isRed ? 'red' : 'black';
+  tr.classList.remove('red','black'); bl.classList.remove('red','black');
+  tr.classList.add(cls); bl.classList.add(cls);
+  tr.querySelector('.rank').textContent = c.rank;
+  bl.querySelector('.rank').textContent = c.rank;
+  center.textContent = c.suit;
+  center.style.color = isRed ? '#d31313' : '#111';
+}
+function resetCards(){
+  cardEls.forEach(c=>{
+    c.classList.remove('flipped');
+    c.querySelectorAll('.rank,.suit').forEach(el=>el.textContent='');
+    c.querySelector('.tr').classList.remove('red','black');
+    c.querySelector('.bl').classList.remove('red','black');
+    c.querySelector('.center-img').textContent='';
+  });
+}
+
+/* 下注互動 */
+function setBetsDisabled(flag){
+  allBetPanels.forEach(p=>{
+    p.classList.toggle('disabled',flag);
+    p.style.pointerEvents = flag ? 'none' : 'auto';
+  });
+}
+function tryPlaceBet(type, amount){
+  if (bettingLocked) return;
+  const active=betTypes();
+  const limit=bonusMode?3:2;
+  if (betAmt[type]===0 && active.length>=limit && !active.includes(type)) {
+    alert(`本局最多下注 ${limit} 種牌型`); return;
+  }
+  if (wallet < amount){ alert('餘額不足'); return; }
+  betAmt[type]+=amount;
+  setWallet(wallet - amount);
+  document.getElementById('amt-'+type).textContent=betAmt[type];
+  updateBetsText();
+}
+function bindBetButtons(){
+  document.querySelectorAll('.bet').forEach(panel=>{
+    const type=panel.dataset.type;
+    const btn=panel.querySelector('.betBtn');
+    let pressTimer=null;
+    const addOnce=()=>tryPlaceBet(type, currentDenom);
+    const startRepeat=()=>{ pressTimer=setInterval(addOnce, 100); }; // 每秒10次
+    const stopRepeat = ()=>{ if(pressTimer){clearInterval(pressTimer); pressTimer=null;} };
+    btn.addEventListener('click', (e)=>{ e.preventDefault(); addOnce(); });
+    ['mouseup','mouseleave','blur','touchend','touchcancel'].forEach(ev=>btn.addEventListener(ev, stopRepeat));
+  });
+}
+clearBtn.addEventListener('click',()=>{
+  if (bettingLocked) return;
+  const refund = Object.values(betAmt).reduce((a,b)=>a+b,0);
+  if (refund>0) setWallet(wallet + refund);
+  for(const k in betAmt){betAmt[k]=0;const el=document.getElementById('amt-'+k);if(el)el.textContent='0';}
+  updateBetsText();
+});
+
+/* 面額選擇（文字與按鈕分離） */
+document.querySelectorAll('.denoms .chip').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.denoms .chip').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    currentDenom=parseInt(b.dataset.denom,10);
+  });
+});
+
+/* 歷史紀錄（近20） */
+function renderHistory(){
+  const rows = allHistory.map((r,idx)=>{
+    const cols=['同花順','豹子','順子','一對','單牌'].map(c=>{
+      if(c===r.type){return `<td><span class="dot ${r.won?'gold':'purple'}"></span></td>`;}
+      return `<td><span style="opacity:.25">·</span></td>`;
+    }).join('');
+    const faces=r.hand.map(h=>`<span class="cardtxt ${suitColorCls(h.suit)}">${h.suit}${h.rank}</span>`).join(' ');
+    const pnl = r.pnl || 0;
+    const pnlHtml = pnl>=0 ? `<span class="pnl plus">+${pnl}</span>` : `<span class="pnl minus">${pnl}</span>`;
+    return `<tr class="${idx>=20?'older': ''}" style="${idx>=20?'display:none':''}">
+      <td>${r.round}</td>${cols}<td><span class="handtxt">${faces}</span></td><td>${pnlHtml}</td></tr>`;
+  }).join('');
+  histBody.innerHTML = rows;
+  const hasOlder = allHistory.length>20;
+  moreBtn.style.display = hasOlder ? 'inline-block' : 'none';
+}
+moreBtn.addEventListener('click',()=>{
+  document.querySelectorAll('#histBody .older').forEach(tr=>tr.style.display='table-row');
+  moreBtn.style.display='none';
+});
+
+/* 倒數 10 秒心跳定位（置中第2張） */
+function positionFinalTimer(){
+  const cards = cardsBox.querySelectorAll('.card');
+  if (!cards[1]) return;
+  const cardRect = cards[1].getBoundingClientRect();
+  const boxRect  = cardsBox.getBoundingClientRect();
+  const x = (cardRect.left - boxRect.left) + (cardRect.width / 2);
+  const y = (cardRect.top  - boxRect.top ) + (cardRect.height / 2);
+  finalTimerEl.style.left = `${x}px`;
+  finalTimerEl.style.top  = `${y}px`;
+}
+function showFinalTimer(n){ finalTimerEl.textContent = n; finalTimerEl.style.display='block'; positionFinalTimer(); }
+function hideFinalTimer(){ finalTimerEl.style.display = 'none'; }
+window.addEventListener('resize', positionFinalTimer);
+window.addEventListener('orientationchange', positionFinalTimer);
+
+/* 背景特效（彩帶＋煙火） */
+const fx = document.getElementById('fxCanvas');
+const ctx = fx.getContext('2d');
+let fxW, fxH, fxAnim=null, confs=[], fireworks=[];
+function fxResize(){ fxW = fx.width = window.innerWidth; fxH = fx.height = window.innerHeight; }
+window.addEventListener('resize', fxResize); fxResize();
+function spawnConfetti(){
+  for(let i=0;i<100;i++){
+    confs.push({x:Math.random()*fxW,y:-20-Math.random()*200,vy:2+Math.random()*3,vx:-2+Math.random()*4,s:4+Math.random()*6,c:`hsl(${Math.random()*360},90%,60%)`,a:1});
+  }
+}
+function spawnFireworks(){
+  const cx = fxW*0.5, cy = fxH*0.35;
+  for(let i=0;i<140;i++){
+    const ang = Math.random()*Math.PI*2;
+    const sp = 2+Math.random()*3;
+    fireworks.push({x:cx,y:cy,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,life:60+Math.random()*30,c:`hsl(${Math.random()*360},90%,60%)`});
+  }
+}
+function fxStep(){
+  ctx.clearRect(0,0,fxW,fxH);
+  confs.forEach(p=>{
+    p.x+=p.vx; p.y+=p.vy; p.a-=0.005;
+    ctx.globalAlpha=Math.max(0,p.a);
+    ctx.fillStyle=p.c; ctx.fillRect(p.x,p.y,p.s,p.s);
+  });
+  confs=confs.filter(p=>p.y<fxH && p.a>0);
+  fireworks.forEach(f=>{
+    f.x+=f.vx; f.y+=f.vy; f.vy+=0.02; f.life--;
+    ctx.globalAlpha=Math.max(0,f.life/80);
+    ctx.fillStyle=f.c; ctx.beginPath(); ctx.arc(f.x,f.y,2,0,Math.PI*2); ctx.fill();
+  });
+  fireworks=fireworks.filter(f=>f.life>0);
+  ctx.globalAlpha=1;
+  fxAnim = requestAnimationFrame(fxStep);
+}
+function startFX(){ if(!fxAnim) fxAnim=requestAnimationFrame(fxStep); }
+function stopFX(){ cancelAnimationFrame(fxAnim); fxAnim=null; confs=[]; fireworks=[]; }
+
+/* 破產 */
+function showBankrupt(){
+  bankrupt.classList.add('show');
+  // 禁用互動
+  setBetsDisabled(true);
+  bettingLocked=true;
+}
+bkRestart.addEventListener('click', ()=>{
+  bankrupt.classList.remove('show');
+  setWallet(10000);
+  // 清空下注並立即開新局
+  for(const k in betAmt){betAmt[k]=0; const el=document.getElementById('amt-'+k); if(el) el.textContent='0';}
+  updateBetsText();
+  resetCards(); stopFX();
+  startRound();
+});
+
+/* 回合流程 */
+function resetBets(){
+  for(const k in betAmt){ betAmt[k]=0; const el=document.getElementById('amt-'+k); if(el) el.textContent='0';}
+  updateBetsText();
+}
+function startRound(){
+  bankrupt.classList.remove('show'); // 若剛重啟，確保隱藏
+  // 隨機獎勵局，但至少10局內必出一次
+  roundsSinceBonus++;
+  if(roundsSinceBonus>=10){ upcomingBonus=true; }
+  else if(Math.random()<0.25){ upcomingBonus=true; }
+  if(upcomingBonus){ bonusMode=true; upcomingBonus=false; roundsSinceBonus=0; }
+  cardsBox.classList.toggle('bonus', bonusMode);
+
+  bettingLocked=false; setBetsDisabled(false);
+  resetCards(); resetBets();
+  resultEl.textContent='等待下注中…';
+  hideFinalTimer();
+
+  timeLeft=COUNTDOWN_SEC; topTimerEl.textContent=timeLeft;
+  if(ticker) clearInterval(ticker);
+  ticker=setInterval(()=>{
+    timeLeft--;
+    topTimerEl.textContent=timeLeft;
+    if (timeLeft<=10 && timeLeft>0) showFinalTimer(timeLeft);
+    else hideFinalTimer();
+    if(timeLeft<=0){
+      clearInterval(ticker); hideFinalTimer(); reveal();
+    }
+  },1000);
+}
+
+function reveal(){
+  bettingLocked=true; setBetsDisabled(true);
+
+  const expected=pickTypeByWeight();
+  const hand=generateHandByType(expected);
+  cardEls.forEach((el,i)=>{ setFront(el,hand[i]); el.classList.add('flipped'); });
+
+  const real=evaluate(hand);
+  rounds++;
+
+  // 結算：下注時已扣款，贏就加回 bet*倍數
+  const betOnReal = betAmt[real]||0;
+  const win = betOnReal>0 ? betOnReal*MULTI[real] : 0;
+  if(win>0){ setWallet(wallet + win); }
+
+  const sign = win>0 ? `贏得 ${win}` : '未中';
+  resultEl.textContent=`第 ${rounds} 局｜${hand.map(c=>c.suit+c.rank).join('　')} → 牌型【${real}】｜${sign}`;
+
+  if(win>0){ spawnConfetti(); spawnFireworks(); startFX(); }
+
+  const totalStake = Object.values(betAmt).reduce((a,b)=>a+b,0);
+  const pnl = win>0 ? win : -totalStake;
+  allHistory.unshift({round:rounds, type:real, won:win>0, hand, pnl});
+  renderHistory();
+
+  // 結算後若錢包為 0 → 顯示破產灰屏並停止後續自動開局
+  if(wallet<=0){
+    setTimeout(()=>{ showBankrupt(); }, 400); // 稍等片刻讓玩家看清開牌
+    return; // 不再自動進入新局
+  }
+
+  if(bonusMode){ bonusMode=false; }
+
+  setTimeout(()=>{
+    cardEls.forEach(el=>el.classList.remove('flipped'));
+    setTimeout(()=>{
+      resetCards(); stopFX(); startRound();
+    }, 250);
+  }, REVEAL_STAY_MS);
+}
+
+/* 啟動 */
+function bindDenoms(){ /* 已在上方直接掛事件 */ }
+function init(){
+  bindBetButtons();
+  updateBetsText();
+  setWallet(wallet);
+  renderHistory();
+  startRound();
+  setTimeout(positionFinalTimer,0);
+}
+init();
+</script>
+</body>
+</html>
